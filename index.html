@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  
+  <!-- SEO & Meta Tags para Google e Redes Sociais -->
+  <title>Mapa Interativo GTA 6 (Leonida & Vice City) • 100% Locais, Segredos e Veículos</title>
+  <meta name="description" content="Explore o mapa interativo completo de Grand Theft Auto VI (GTA 6). Encontre abrigos, lojas Ammu-Nation, operações ilegais, bancos, carros raros, colecionáveis e segredos em Leonida e Vice City." />
+  <meta name="keywords" content="GTA 6, GTA VI, mapa interativo GTA 6, mapa Leonida, Vice City mapa, colecionáveis GTA 6, segredos GTA 6, carros raros GTA 6" />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#11131c" />
+
+  <!-- Open Graph (Compartilhamento WhatsApp / Discord / Facebook) -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Mapa Interativo GTA 6 • Leonida & Vice City" />
+  <meta property="og:description" content="Mapa interativo completo com zoom HD, modo dia e noite, fotos dos locais e progresso salvo automaticamente." />
+
+  <!-- Favicon SVG embutido (zero arquivos extras necessários) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23160f22'/><text x='50' y='68' font-family='Arial Black,sans-serif' font-size='52' font-weight='900' fill='%23ff3385' text-anchor='middle'>VI</text></svg>" />
+
+  <!-- Leaflet CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b0d14;
+      color: #f8fafc;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    #gta6-app {
+      display: flex;
+      flex-direction: row;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Barra Lateral */
+    #gta6-sidebar {
+      width: 330px;
+      min-width: 330px;
+      height: 100%;
+      background: linear-gradient(180deg, #151122 0%, #0c0e17 100%);
+      border-right: 1px solid #2b233d;
+      display: flex;
+      flex-direction: column;
+      z-index: 1000;
+      transition: margin-left 0.25s ease;
+    }
+    #gta6-sidebar.fechada {
+      margin-left: -330px;
+    }
+
+    .gta6-header {
+      padding: 16px;
+      background: linear-gradient(135deg, #2b1338 0%, #151122 100%);
+      border-bottom: 1px solid #35264a;
+    }
+    .gta6-header h1 {
+      margin: 0 0 5px 0;
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, #ff2a85, #ff9e00);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .gta6-stats {
+      font-size: 11.5px;
+      color: #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+      font-weight: 600;
+    }
+
+    .gta6-theme-switch {
+      display: flex;
+      gap: 6px;
+      padding: 9px 14px;
+      background: #090b12;
+      border-bottom: 1px solid #222636;
+    }
+    .theme-btn {
+      flex: 1;
+      padding: 7px;
+      border-radius: 6px;
+      border: 1px solid #2f2642;
+      background: #161324;
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .theme-btn.ativo {
+      background: linear-gradient(90deg, #ff2a85, #ff7b00);
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .gta6-search-box {
+      padding: 10px 14px;
+      border-bottom: 1px solid #222636;
+    }
+    .gta6-search-box input {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 6px;
+      border: 1px solid #382b52;
+      background: #080a10;
+      color: #fff;
+      font-size: 13px;
+      outline: none;
+    }
+    .gta6-search-box input:focus {
+      border-color: #ff2a85;
+    }
+
+    .gta6-bulk-actions {
+      display: flex;
+      gap: 6px;
+      padding: 8px 14px;
+      border-bottom: 1px solid #222636;
+    }
+    .gta6-bulk-actions button {
+      flex: 1;
+      background: #1a162b;
+      color: #e2e8f0;
+      border: 1px solid #32294a;
+      padding: 6px 4px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .gta6-bulk-actions button:hover {
+      background: #ff2a85;
+      color: #fff;
+      border-color: #ff2a85;
+    }
+
+    #gta6-categories {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 14px;
+    }
+    #gta6-categories::-webkit-scrollbar {
+      width: 6px;
+    }
+    #gta6-categories::-webkit-scrollbar-thumb {
+      background: #35264a;
+      border-radius: 3px;
+    }
+
+    .cat-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 9px;
+      margin-bottom: 5px;
+      background: #161324;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12.5px;
+      border: 1px solid transparent;
+      user-select: none;
+      transition: 0.15s;
+    }
+    .cat-item.ativo {
+      background: #231936;
+      border-color: #ff2a85;
+    }
+    .cat-item:not(.ativo) {
+      opacity: 0.42;
+    }
+    .cat-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .cat-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1.5px solid #fff;
+      flex-shrink: 0;
+    }
+    .cat-count {
+      font-size: 11px;
+      background: #0b0912;
+      padding: 2px 8px;
+      border-radius: 10px;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+
+    .gta6-footer-credits {
+      padding: 9px 14px;
+      font-size: 10.5px;
+      color: #64748b;
+      background: #090b12;
+      border-top: 1px solid #1e2230;
+      text-align: center;
+    }
+
+    /* Área Principal do Mapa */
+    #gta6-map-area {
+      flex: 1;
+      position: relative;
+      height: 100%;
+      background: #163756;
+    }
+    #gta6-map {
+      width: 100%;
+      height: 100%;
+      background: #163756;
+    }
+    #gta6-map.modo-noite {
+      background: #070f1c;
+    }
+    #gta6-map.modo-noite .leaflet-tile-pane {
+      filter: brightness(0.6) contrast(1.22) hue-rotate(190deg) saturate(1.35);
+    }
+
+    /* Marcadores Estilo Radar */
+    .gta-pin {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      border: 2px solid #000;
+      box-shadow: 0 0 0 1.5px #fff, 0 2px 6px rgba(0,0,0,0.85);
+      transition: transform 0.12s ease;
+    }
+    .gta-pin:hover {
+      transform: scale(1.38);
+      z-index: 9999 !important;
+    }
+
+    #toggle-sidebar {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      z-index: 1001;
+      background: #130f1f;
+      color: #fff;
+      border: 1px solid #ff2a85;
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 12.5px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.8);
+    }
+    .leaflet-top.leaflet-left {
+      top: 52px;
+      left: 4px;
+    }
+
+    #gta6-hud-coords {
+      position: absolute;
+      bottom: 14px;
+      right: 14px;
+      z-index: 1000;
+      background: rgba(15, 17, 26, 0.9);
+      border: 1px solid #ff2a85;
+      color: #f8fafc;
+      padding: 6px 11px;
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 11.5px;
+      pointer-events: none;
+    }
+
+    /* Tela de Carregamento */
+    #gta6-loading {
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 11, 18, 0.95);
+      z-index: 2000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      gap: 12px;
+    }
+    .spinner {
+      width: 38px;
+      height: 38px;
+      border: 3px solid #2b233d;
+      border-top-color: #ff2a85;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Popups com Foto */
+    .leaflet-popup-content-wrapper {
+      background: #151224;
+      color: #f8fafc;
+      border: 1.5px solid #ff2a85;
+      border-radius: 10px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.95);
+      padding: 0;
+      overflow: hidden;
+    }
+    .leaflet-popup-content {
+      margin: 0 !important;
+      width: 290px !important;
+    }
+    .leaflet-popup-tip { background: #ff2a85; }
+    .popup-img-box {
+      width: 100%;
+      height: 160px;
+      background: #0a0c14;
+      overflow: hidden;
+      border-bottom: 1px solid #2d2342;
+    }
+    .popup-img-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .popup-body { padding: 13px 15px; }
+    .popup-regiao { font-size: 10px; color: #ff9e00; text-transform: uppercase; font-weight: 800; letter-spacing: 0.4px; }
+    .popup-titulo { font-size: 15.5px; font-weight: 800; color: #fff; margin: 3px 0 6px 0; }
+    .popup-desc { font-size: 12.5px; color: #cbd5e1; line-height: 1.45; margin-bottom: 11px; max-height: 100px; overflow-y: auto; }
+    .popup-check {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: #211936;
+      border: 1px solid #3c2b5e;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      color: #34d399;
+      font-weight: 700;
+    }
+
+    /* Responsivo Mobile */
+    @media (max-width: 768px) {
+      #gta6-app {
+        flex-direction: column;
+      }
+      #gta6-sidebar {
+        width: 100%;
+        min-width: 100%;
+        height: 44vh;
+        border-right: none;
+        border-bottom: 1px solid #2b233d;
+      }
+      #gta6-sidebar.fechada {
+        margin-left: 0;
+        display: none;
+      }
+      #gta6-map-area {
+        height: 56vh;
+      }
+      #gta6-sidebar.fechada + #gta6-map-area {
+        height: 100vh;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div id="gta6-app">
+  <div id="gta6-loading">
+    <div class="spinner"></div>
+    <div id="loading-text">Carregando mapa de Leonida (GTA VI)...</div>
+  </div>
+
+  <!-- BARRA LATERAL -->
+  <aside id="gta6-sidebar">
+    <div class="gta6-header">
+      <h1>GTA VI • LEONIDA MAP</h1>
+      <div class="gta6-stats">
+        <span id="total-visiveis">0 na tela</span>
+        <span id="total-concluidos">0 concluídos</span>
+      </div>
+    </div>
+
+    <div class="gta6-theme-switch">
+      <button id="btn-day" class="theme-btn ativo" onclick="mudarTemaMapa('dia')">☀️ Mapa Dia</button>
+      <button id="btn-night" class="theme-btn" onclick="mudarTemaMapa('noite')">🌙 Mapa Noite</button>
+    </div>
+
+    <div class="gta6-search-box">
+      <input type="text" id="busca-poi" placeholder="Buscar local, bairro, veículo, banco..." oninput="buscaComDebounce()" />
+    </div>
+
+    <div class="gta6-bulk-actions">
+      <button onclick="alternarTodasCategorias(true)">Mostrar Tudo</button>
+      <button onclick="alternarTodasCategorias(false)">Ocultar Tudo</button>
+      <button onclick="limparProgresso()">Zerar</button>
+    </div>
+
+    <div id="gta6-categories"></div>
+
+    <div class="gta6-footer-credits">
+      Base cartográfica: GTADB / Comunidade GTA VI
+    </div>
+  </aside>
+
+  <!-- ÁREA DO MAPA -->
+  <main id="gta6-map-area">
+    <button id="toggle-sidebar" onclick="alternarSidebar()">☰ Filtros</button>
+    <div id="gta6-map"></div>
+    <div id="gta6-hud-coords">LEONIDA GPS • X: 0 | Y: 0</div>
+  </main>
+</div>
+
+<script>
+  const GTADB_RAW = 'https://raw.githubusercontent.com/rolux/gtadb.org/main';
+
+  const CORES_CAT = [
+    '#ff2a85', '#00e5ff', '#f59e0b', '#10b981', '#8b5cf6',
+    '#ef4444', '#3b82f6', '#ec4899', '#14b8a6', '#eab308'
+  ];
+
+  // Fallback local caso o servidor externo demore ou falhe
+  const PONTOS_RESERVA = [
+    { id: 'res1', name: 'Vice City Downtown', area: 'Vice-Dale', category: 'Cidades & Regiões', x: 1850, y: -1200, description: 'Centro financeiro e arranha-céus de Vice City.' },
+    { id: 'res2', name: 'Ocean Beach', area: 'Vice Beach', category: 'Cidades & Regiões', x: 2450, y: -1650, description: 'Orla famosa com hotéis Art Déco e vida noturna.' },
+    { id: 'res3', name: 'Leonida Keys', area: 'Leonida Keys', category: 'Cidades & Regiões', x: -650, y: -4800, description: 'Arquipélago tropical ligado por pontes sobre o mar.' },
+    { id: 'res4', name: 'Grassrivers', area: 'Grassrivers', category: 'Cidades & Regiões', x: -850, y: -1400, description: 'Pântanos inspirados nos Everglades com vida selvagem.' },
+    { id: 'res5', name: 'Port Gellhorn', area: 'Gellhorn', category: 'Cidades & Regiões', x: -3200, y: 1250, description: 'Cidade portuária na costa oeste de Leonida.' },
+    { id: 'res6', name: 'Ambrosia', area: 'Ambrosia', category: 'Cidades & Regiões', x: 450, y: 2600, description: 'Zona industrial e rural no coração do estado.' },
+    { id: 'res7', name: 'Mount Kalaga', area: 'Mount Kalaga', category: 'Cidades & Regiões', x: -420, y: 5400, description: 'Parque nacional montanhoso ao norte com trilhas e caça.' }
+  ];
+
+  // Inicialização do Leaflet com zoom profundo sem desaparecer (maxNativeZoom: 6)
+  const map = L.map('gta6-map', {
+    crs: L.CRS.Simple,
+    minZoom: 0,
+    maxZoom: 9,
+    zoomSnap: 0.5,
+    center: [-128, 128],
+    zoom: 2
+  });
+
+  const tileBounds = L.latLngBounds([-256, 0], [0, 256]);
+
+  L.tileLayer(`${GTADB_RAW}/maps/tiles/6/day/{z}/{x}/{y}.jpg`, {
+    minZoom: 0,
+    maxNativeZoom: 6,
+    maxZoom: 9,
+    bounds: tileBounds,
+    noWrap: true,
+    tileSize: 256,
+    keepBuffer: 4
+  }).addTo(map);
+
+  function alternarSidebar() {
+    document.getElementById('gta6-sidebar').classList.toggle('fechada');
+    setTimeout(() => map.invalidateSize(), 260);
+  }
+
+  function mudarTemaMapa(modo) {
+    const mapDiv = document.getElementById('gta6-map');
+    if (modo === 'noite') {
+      mapDiv.classList.add('modo-noite');
+      document.getElementById('btn-night').classList.add('ativo');
+      document.getElementById('btn-day').classList.remove('ativo');
+    } else {
+      mapDiv.classList.remove('modo-noite');
+      document.getElementById('btn-day').classList.add('ativo');
+      document.getElementById('btn-night').classList.remove('ativo');
+    }
+  }
+
+  let todosPOIs = [];
+  let categoriasMap = {};
+  let camadaMarcadores = L.layerGroup().addTo(map);
+  let encontrados = JSON.parse(localStorage.getItem('gta6_ghpages_encontrados') || '{}');
+  let timerBusca = null;
+
+  function gtadbToLatLng(x, y) {
+    const lng = ((x + 8192) / 16384) * 256;
+    const lat = -(((8192 - y) / 16384) * 256);
+    return L.latLng(lat, lng);
+  }
+
+  function latLngToGtadb(latlng) {
+    const x = Math.round((latlng.lng / 256) * 16384 - 8192);
+    const y = Math.round(8192 - ((-latlng.lat / 256) * 16384));
+    return { x, y };
+  }
+
+  function processarLista(lista) {
+    let corIdx = 0;
+
+    lista.forEach((item, i) => {
+      const rawX = item.x !== undefined ? item.x : (Array.isArray(item.coords) ? item.coords[0] : null);
+      const rawY = item.y !== undefined ? item.y : (Array.isArray(item.coords) ? item.coords[1] : null);
+      if (rawX === null || rawY === null) return;
+
+      const catNome = item.category || item.type || item.group || 'Locais & Marcos';
+
+      if (!categoriasMap[catNome]) {
+        categoriasMap[catNome] = {
+          id: catNome,
+          nome: catNome,
+          cor: CORES_CAT[corIdx % CORES_CAT.length],
+          ativo: true,
+          count: 0
+        };
+        corIdx++;
+      }
+      categoriasMap[catNome].count++;
+
+      const itemId = item.id || `L${i}`;
+      const fotoUrl = item.photo
+        ? (item.photo.startsWith('http') ? item.photo : `${GTADB_RAW}/map/photos/6/${item.photo}`)
+        : `${GTADB_RAW}/map/photos/6/${itemId},ig.jpg`;
+
+      todosPOIs.push({
+        id: itemId,
+        nome: item.name || item.title || 'Local Descoberto',
+        desc: item.description || item.notes || (item.rl_address ? `Inspiração real: ${item.rl_address}` : `Ponto mapeado em ${item.area || 'Leonida'}.`),
+        regiao: item.area || item.district || item.county || 'Leonida',
+        cat: catNome,
+        latlng: gtadbToLatLng(Number(rawX), Number(rawY)),
+        foto: fotoUrl
+      });
+    });
+  }
+
+  async function iniciarMapa() {
+    try {
+      const resp = await fetch(`${GTADB_RAW}/map/data/6/landmarks.json`);
+      if (!resp.ok) throw new Error('Falha ao buscar JSON');
+      const dados = await resp.json();
+      const lista = Array.isArray(dados) ? dados : (dados.landmarks || dados.places || Object.values(dados));
+      processarLista(lista.length > 0 ? lista : PONTOS_RESERVA);
+    } catch (erro) {
+      processarLista(PONTOS_RESERVA);
+    } finally {
+      construirSidebar();
+      renderizarTelaAtual();
+      document.getElementById('gta6-loading').style.display = 'none';
+    }
+  }
+
+  function construirSidebar() {
+    const box = document.getElementById('gta6-categories');
+    const frag = document.createDocumentFragment();
+
+    Object.values(categoriasMap)
+      .sort((a, b) => b.count - a.count)
+      .forEach(cat => {
+        const div = document.createElement('div');
+        div.className = `cat-item ${cat.ativo ? 'ativo' : ''}`;
+        div.onclick = () => {
+          cat.ativo = !cat.ativo;
+          div.classList.toggle('ativo', cat.ativo);
+          renderizarTelaAtual();
+        };
+        div.innerHTML = `
+          <div class="cat-left">
+            <span class="cat-dot" style="background:${cat.cor};"></span>
+            <span>${cat.nome}</span>
+          </div>
+          <span class="cat-count">${cat.count}</span>
+        `;
+        frag.appendChild(div);
+      });
+
+    box.innerHTML = '';
+    box.appendChild(frag);
+  }
+
+  function renderizarTelaAtual() {
+    camadaMarcadores.clearLayers();
+
+    const termo = document.getElementById('busca-poi').value.toLowerCase().trim();
+    const boundsTela = map.getBounds().pad(0.15);
+    const zoomAtual = map.getZoom();
+    const limite = zoomAtual < 3 ? 250 : 500;
+    let exibidos = 0;
+
+    for (let i = 0; i < todosPOIs.length; i++) {
+      const poi = todosPOIs[i];
+      const cat = categoriasMap[poi.cat];
+      if (!cat || !cat.ativo) continue;
+
+      if (termo) {
+        const bateu = poi.nome.toLowerCase().includes(termo) ||
+                      poi.regiao.toLowerCase().includes(termo) ||
+                      poi.desc.toLowerCase().includes(termo);
+        if (!bateu) continue;
+      } else {
+        if (!boundsTela.contains(poi.latlng)) continue;
+      }
+
+      if (exibidos >= limite) break;
+      exibidos++;
+
+      const jaAchou = !!encontrados[poi.id];
+
+      const iconPin = L.divIcon({
+        className: 'pin-wrap',
+        html: `<div class="gta-pin" style="background:${cat.cor}; opacity:${jaAchou ? '0.35' : '1'};"></div>`,
+        iconSize: [18, 18],
+        iconAnchor: [9, 9]
+      });
+
+      const marker = L.marker(poi.latlng, { icon: iconPin });
+
+      marker.bindPopup(() => `
+        <div class="popup-img-box">
+          <img src="${poi.foto}" alt="${poi.nome}" loading="lazy" onerror="this.parentElement.style.display='none'" />
+        </div>
+        <div class="popup-body">
+          <div class="popup-regiao">${poi.regiao} • ${cat.nome}</div>
+          <div class="popup-titulo">${poi.nome}</div>
+          <div class="popup-desc">${poi.desc}</div>
+          <label class="popup-check">
+            <input type="checkbox" ${encontrados[poi.id] ? 'checked' : ''} onchange="marcarConcluido('${poi.id}', this.checked)" />
+            Marcar como visitado
+          </label>
+        </div>
+      `, { maxWidth: 295 });
+
+      marker.addTo(camadaMarcadores);
+    }
+
+    document.getElementById('total-visiveis').textContent = `${exibidos} na tela`;
+    const totalConcluidos = Object.values(encontrados).filter(Boolean).length;
+    document.getElementById('total-concluidos').textContent = `${totalConcluidos} concluídos`;
+  }
+
+  function buscaComDebounce() {
+    clearTimeout(timerBusca);
+    timerBusca = setTimeout(renderizarTelaAtual, 220);
+  }
+
+  function marcarConcluido(id, estado) {
+    encontrados[id] = estado;
+    localStorage.setItem('gta6_ghpages_encontrados', JSON.stringify(encontrados));
+    renderizarTelaAtual();
+  }
+
+  function alternarTodasCategorias(estado) {
+    Object.values(categoriasMap).forEach(c => c.ativo = estado);
+    construirSidebar();
+    renderizarTelaAtual();
+  }
+
+  function limparProgresso() {
+    if (confirm('Deseja zerar todo o progresso salvo neste navegador?')) {
+      encontrados = {};
+      localStorage.removeItem('gta6_ghpages_encontrados');
+      renderizarTelaAtual();
+    }
+  }
+
+  map.on('mousemove', function(e) {
+    const c = latLngToGtadb(e.latlng);
+    document.getElementById('gta6-hud-coords').textContent = `LEONIDA GPS • X: ${c.x} | Y: ${c.y}`;
+  });
+
+  map.on('moveend zoomend', renderizarTelaAtual);
+
+  iniciarMapa();
+</script>
+
+</body>
+</html>
